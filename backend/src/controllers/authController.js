@@ -10,6 +10,15 @@ import { sendPasswordResetEmail } from "../services/emailService.js";
 export const register = async (req, res) => {
   try {
     const { name, email, password, phone, role } = req.body;
+    // 0. Validar código de invitación durante la beta
+if (
+  process.env.BETA_MODE === "true" &&
+  req.body.inviteCode !== process.env.BETA_INVITE_CODE
+) {
+  return res.status(403).json({
+    message: "El código de invitación no es válido.",
+  });
+}
 
     // 1. Comprobar los campos obligatorios
     if (!name || !email || !password) {

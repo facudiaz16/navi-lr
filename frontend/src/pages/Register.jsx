@@ -22,6 +22,7 @@ function Register() {
     password: "",
     phone: "",
     role: "client",
+    inviteCode: "",
   });
 
   const [error, setError] = useState("");
@@ -258,6 +259,29 @@ function Register() {
                 />
               </div>
             </div>
+
+            {/* Código de invitación */}
+<div className="auth-field">
+  <label htmlFor="inviteCode">Código de invitación</label>
+
+  <div className="auth-input-wrapper">
+    <Lock size={19} />
+    <input
+      id="inviteCode"
+      type="text"
+      name="inviteCode"
+      placeholder="Ingresá tu código de invitación"
+      value={formData.inviteCode}
+      onChange={handleChange}
+      autoComplete="off"
+      required
+    />
+  </div>
+
+  <small>
+    Necesitás un código para registrarte durante nuestra beta.
+  </small>
+</div>
 
             {/* Tipo de cuenta */}
             <div className="auth-field">
