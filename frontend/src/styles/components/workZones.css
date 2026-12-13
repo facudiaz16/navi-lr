@@ -1,0 +1,43 @@
+.work-zones-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.work-zone-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #edf7f1;
+  border: 1px solid #d5e9dc;
+  border-radius: 20px;
+  color: #24583c;
+  font-size: 13px;
+}
+
+.work-zone-item button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #dceee2;
+  color: #24583c;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.work-zone-item button:hover {
+  background: #c6e2d0;
+}
+
+.work-zones-list > p {
+  margin: 0;
+  color: #64756b;
+  font-size: 13px;
+}

@@ -1,0 +1,25 @@
+.provider-work-zones {
+  margin-top: 18px;
+}
+
+.provider-work-zones h3 {
+  margin-bottom: 10px;
+  color: #24583c;
+  font-size: 15px;
+}
+
+.provider-work-zones-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.provider-work-zones-list span {
+  padding: 7px 12px;
+  border: 1px solid #d5e9dc;
+  border-radius: 20px;
+  background: #edf7f1;
+  color: #24583c;
+  font-size: 12px;
+}

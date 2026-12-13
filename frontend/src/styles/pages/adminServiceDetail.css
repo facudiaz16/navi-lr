@@ -1,0 +1,184 @@
+.admin-service-detail {
+  max-width: 1000px;
+  margin: 40px auto;
+  padding: 24px;
+  color: #24583c;
+}
+
+.admin-service-detail > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  margin-bottom: 24px;
+  border: 1px solid #dce9df;
+  border-radius: 8px;
+  background: #fff;
+  color: #24583c;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.admin-service-detail > h1 {
+  margin-bottom: 24px;
+  font-size: 28px;
+}
+
+.admin-service-detail section {
+  padding: 28px;
+  border: 1px solid #e1ebe3;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(30, 80, 50, 0.05);
+}
+
+.admin-service-detail section h2 {
+  margin-bottom: 12px;
+  color: #16845b;
+  font-size: 23px;
+}
+
+.admin-service-detail section h3 {
+  margin-top: 28px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e6eee8;
+  font-size: 17px;
+}
+
+.admin-service-detail section p {
+  margin: 10px 0;
+  color: #52665a;
+  line-height: 1.6;
+}
+
+.admin-service-detail section strong {
+  color: #24583c;
+}
+
+.admin-service-detail > p {
+  margin: 20px 0;
+  color: #64776a;
+}
+
+@media (max-width: 600px) {
+  .admin-service-detail {
+    margin: 20px auto;
+    padding: 16px;
+  }
+
+  .admin-service-detail > h1 {
+    font-size: 23px;
+  }
+
+  .admin-service-detail section {
+    padding: 20px;
+  }
+}
+
+.admin-success-message {
+  color: #16845b;
+  background-color: #e8f5ee;
+  border: 1px solid #b7e2cb;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin: 16px 0;
+  font-weight: 500;
+}
+
+/* FORMULARIO DE EDICIÓN */
+.admin-service-detail form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.admin-service-detail form label {
+  margin-top: 10px;
+  color: #24583c;
+  font-weight: 600;
+}
+
+.admin-service-detail form input,
+.admin-service-detail form textarea,
+.admin-service-detail form select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #dce9df;
+  border-radius: 8px;
+  background: #fff;
+  color: #334b3b;
+  font: inherit;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.admin-service-detail form input:focus,
+.admin-service-detail form textarea:focus,
+.admin-service-detail form select:focus {
+  border-color: #16845b;
+  box-shadow: 0 0 0 3px rgba(22, 132, 91, 0.1);
+}
+
+.admin-service-detail form textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+
+.admin-service-detail form input:disabled {
+  background: #f1f5f2;
+  color: #89968d;
+  cursor: not-allowed;
+}
+
+.admin-service-detail form button {
+  align-self: flex-start;
+  margin-top: 16px;
+  padding: 11px 20px;
+  border: 1px solid #16845b;
+  border-radius: 8px;
+  background: #16845b;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.admin-service-detail form button:hover:not(:disabled) {
+  background: #116b49;
+  border-color: #116b49;
+}
+
+.admin-service-detail form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-service-detail form button[type="button"] {
+  background: #fff;
+  color: #52665a;
+  border-color: #dce9df;
+}
+
+.admin-service-detail form button[type="button"]:hover {
+  background: #f1f5f2;
+}
+
+/* BOTÓN EDITAR PUBLICACIÓN */
+.admin-service-detail section > button {
+  padding: 11px 20px;
+  margin: 12px 0 20px;
+  border: 1px solid #16845b;
+  border-radius: 8px;
+  background: #16845b;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.admin-service-detail section > button:hover {
+  background: #116b49;
+  border-color: #116b49;
+}

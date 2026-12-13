@@ -1,0 +1,19 @@
+
+.provider-request-card.highlighted,
+.client-request-card.highlighted {
+  border: 2px solid #16845b;
+  background: #f0f8f3;
+  box-shadow: 0 0 0 4px rgba(22, 132, 91, 0.12);
+  animation: request-highlight 1.5s ease-in-out;
+  scroll-margin-top: 100px;
+}
+
+@keyframes request-highlight {
+  0% {
+    box-shadow: 0 0 0 0 rgba(22, 132, 91, 0.35);
+  }
+
+  100% {
+    box-shadow: 0 0 0 4px rgba(22, 132, 91, 0.12);
+  }
+}

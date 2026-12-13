@@ -1,0 +1,43 @@
+
+.provider-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #e5eee8;
+}
+
+.provider-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.provider-stat strong {
+  color: #16845b;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.provider-stat span {
+  color: #64756b;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+@media (max-width: 480px) {
+  .provider-stats {
+    gap: 6px;
+  }
+
+  .provider-stat strong {
+    font-size: 18px;
+  }
+
+  .provider-stat span {
+    font-size: 10px;
+  }
+}

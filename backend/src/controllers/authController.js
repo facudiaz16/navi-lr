@@ -1,0 +1,589 @@
+
+import bcrypt from "bcrypt";
+import User from "../models/user.js";
+import jwt from "jsonwebtoken";
+import { randomUUID } from "node:crypto";
+import RevokedToken from "../models/RevokedToken.js";
+import { randomBytes, createHash } from "node:crypto";
+import { sendPasswordResetEmail } from "../services/emailService.js";
+
+export const register = async (req, res) => {
+  try {
+    const { name, email, password, phone, role } = req.body;
+
+    // 1. Comprobar los campos obligatorios
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        message: "Nombre, email y contraseña son obligatorios",
+      });
+    }
+
+    // 2. Validar la seguridad de la contraseña
+const passwordRegex =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,}$/;
+
+if (!passwordRegex.test(password)) {
+  return res.status(400).json({
+    message:
+      "La contraseña debe tener al menos 8 caracteres e incluir una mayúscula, una minúscula, un número y un carácter especial.",
+  });
+}
+    // 3. Validar el rol permitido
+    const selectedRole = role || "client";
+
+    if (!["client", "provider"].includes(selectedRole)) {
+      return res.status(400).json({
+        message: "El rol seleccionado no es válido",
+      });
+    }
+
+    // 4. Comprobar si el email ya está registrado
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const existingUser = await User.findOne({
+      email: normalizedEmail,
+    });
+
+    if (existingUser) {
+      return res.status(409).json({
+        message: "Este correo electrónico ya está registrado",
+      });
+    }
+
+    // 5. Encriptar la contraseña
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    // 6. Crear el usuario
+    const newUser = await User.create({
+      name,
+      email: normalizedEmail,
+      password: hashedPassword,
+      phone,
+      role: selectedRole,
+    });
+
+    // 7. Responder sin enviar la contraseña
+    return res.status(201).json({
+      message: "Usuario registrado correctamente",
+      user: {
+        id: newUser._id,
+        name: newUser.name,
+        email: newUser.email,
+        role: newUser.role,
+      },
+    });
+  } catch (error) {
+    console.error("Error al registrar usuario:", error);
+
+    if (error.code === 11000) {
+      return res.status(409).json({
+        message: "Este correo electrónico ya está registrado",
+      });
+    }
+
+    return res.status(500).json({
+      message: "Error interno del servidor",
+    });
+  }
+
+  
+};
+
+
+export const login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        message: "Email y contraseña son obligatorios",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    // password no se devuelve en consultas normales porque tiene select: false
+    const user = await User.findOne({
+  email: normalizedEmail,
+}).select("+password +tokenVersion");
+
+    // Mensaje genérico para no revelar si el correo existe
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      return res.status(401).json({
+        message: "Email o contraseña incorrectos",
+      });
+    }
+
+    if (!user.isActive) {
+      return res.status(403).json({
+        message: "La cuenta está desactivada",
+      });
+    }
+
+    const token = jwt.sign(
+  {
+    sub: user._id.toString(),
+    role: user.role,
+    jti: randomUUID(),
+    tokenVersion: user.tokenVersion ?? 0,
+  },
+  process.env.JWT_SECRET,
+  { expiresIn: "1d" }
+);
+
+    return res.status(200).json({
+      message: "Inicio de sesión correcto",
+      token,
+      user: {
+              id: user._id,
+              name: user.name,
+              email: user.email,
+              role: user.role,
+              phone: user.phone,
+              description: user.description,
+              address: user.address,
+              profileImage: user.profileImage,
+              location: user.location || null,
+},
+    });
+  } catch (error) {
+    console.error("Error al iniciar sesión:", error);
+
+    return res.status(500).json({
+      message: "Error interno del servidor",
+    });
+  }
+};
+
+
+export const forgotPassword = async (req, res) => {
+  try {
+    const email = req.body.email?.trim().toLowerCase();
+
+    if (!email) {
+      return res.status(400).json({
+        message: "Ingresá tu correo electrónico.",
+      });
+    }
+
+    const user = await User.findOne({ email });
+
+    // No revelar si el correo está registrado.
+    const genericMessage =
+      "Si el correo está registrado, recibirás instrucciones para recuperar tu contraseña.";
+
+    if (!user || !user.isActive) {
+      return res.status(200).json({
+        message: genericMessage,
+      });
+    }
+
+    const resetToken = randomBytes(32).toString("hex");
+
+    user.resetPasswordTokenHash = createHash("sha256")
+      .update(resetToken)
+      .digest("hex");
+
+    user.resetPasswordExpires = Date.now() + 15 * 60 * 1000;
+
+    await user.save();
+
+    const resetUrl = new URL(
+      "/reset-password",
+      process.env.FRONTEND_URL
+    );
+
+    resetUrl.searchParams.set("token", resetToken);
+
+    
+try {
+  await sendPasswordResetEmail({
+    to: user.email,
+    name: user.name,
+    resetUrl: resetUrl.toString(),
+  });
+} catch (emailError) {
+  if (process.env.NODE_ENV !== "production") {
+    // Alternativa temporal para desarrollo local.
+    console.warn(
+      "\n========================================"
+    );
+    console.warn("ENLACE DE RECUPERACIÓN DE NAVI LR:");
+    console.warn(resetUrl.toString());
+    console.warn(
+      "========================================\n"
+    );
+  } else {
+    // En producción, invalidar el token si falla el correo.
+    user.resetPasswordTokenHash = undefined;
+    user.resetPasswordExpires = undefined;
+    await user.save();
+
+    throw emailError;
+  }
+}
+
+
+    return res.status(200).json({
+      message: genericMessage,
+    });
+  } catch (error) {
+    console.error("Error al solicitar recuperación:", error);
+
+    return res.status(500).json({
+      message: "No se pudo procesar la solicitud.",
+    });
+  }
+};
+
+
+export const resetPassword = async (req, res) => {
+  try {
+    const { token, password } = req.body;
+
+    if (!token || !password) {
+      return res.status(400).json({
+        message: "El token y la nueva contraseña son obligatorios.",
+      });
+    }
+
+    // Validar seguridad de la contraseña.
+    const passwordRegex =
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,}$/;
+
+    if (!passwordRegex.test(password)) {
+      return res.status(400).json({
+        message:
+          "La contraseña debe tener al menos 8 caracteres e incluir una mayúscula, una minúscula, un número y un carácter especial.",
+      });
+    }
+
+    // Calcular el hash del token recibido.
+    const tokenHash = createHash("sha256")
+      .update(token)
+      .digest("hex");
+
+    // Buscar un token válido y no vencido.
+    const user = await User.findOne({
+      resetPasswordTokenHash: tokenHash,
+      resetPasswordExpires: { $gt: new Date() },
+    }).select("+resetPasswordTokenHash +resetPasswordExpires +tokenVersion");
+
+    if (!user || !user.isActive) {
+      return res.status(400).json({
+        message: "El enlace de recuperación es inválido o venció.",
+      });
+    }
+
+    // Guardar la nueva contraseña.
+    user.password = await bcrypt.hash(password, 12);
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+
+
+    // Invalidar el token para que no pueda reutilizarse.
+    user.resetPasswordTokenHash = undefined;
+    user.resetPasswordExpires = undefined;
+
+    await user.save();
+
+    return res.status(200).json({
+      message: "Tu contraseña se actualizó correctamente.",
+    });
+  } catch (error) {
+    console.error("Error al restablecer contraseña:", error);
+
+    return res.status(500).json({
+      message: "No se pudo restablecer la contraseña.",
+    });
+  }
+};
+
+export const updateProfile = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+
+    if (!user || !user.isActive) {
+      return res.status(404).json({
+        message: "Usuario no encontrado",
+      });
+    }
+
+    const allowedFields = [
+      "name",
+      "phone",
+      "description",
+      "address",
+      "profileImage",
+      "location",
+      "workZones",
+    ];
+
+    const receivedFields = Object.keys(req.body);
+
+    const invalidFields = receivedFields.filter(
+      (field) => !allowedFields.includes(field)
+    );
+
+    if (invalidFields.length > 0) {
+      return res.status(400).json({
+        message: "Intentaste modificar campos no permitidos.",
+        fields: invalidFields,
+      });
+    }
+
+    // Validar nombre
+    if (req.body.name !== undefined) {
+      const name = String(req.body.name).trim();
+
+      if (name.length < 2 || name.length > 80) {
+        return res.status(400).json({
+          message: "El nombre debe tener entre 2 y 80 caracteres.",
+        });
+      }
+
+      user.name = name;
+    }
+
+    // Validar teléfono
+    if (req.body.phone !== undefined) {
+      const phone = String(req.body.phone).trim();
+
+      if (phone.length > 25) {
+        return res.status(400).json({
+          message: "El teléfono no puede superar los 25 caracteres.",
+        });
+      }
+
+      user.phone = phone;
+    }
+
+    // Validar descripción
+    if (req.body.description !== undefined) {
+      const description = String(req.body.description).trim();
+
+      if (description.length > 500) {
+        return res.status(400).json({
+          message: "La descripción no puede superar los 500 caracteres.",
+        });
+      }
+
+      user.description = description;
+    }
+
+    // Validar dirección
+    if (req.body.address !== undefined) {
+      const address = String(req.body.address).trim();
+
+      if (address.length > 200) {
+        return res.status(400).json({
+          message: "La dirección no puede superar los 200 caracteres.",
+        });
+      }
+
+      user.address = address;
+    }
+
+    // Validar zonas de trabajo
+if (req.body.workZones !== undefined) {
+  const workZones = req.body.workZones;
+
+  if (
+    !Array.isArray(workZones) ||
+    workZones.length > 15 ||
+    workZones.some(
+      (zone) =>
+        typeof zone !== "string" ||
+        zone.trim().length < 2 ||
+        zone.trim().length > 50
+    )
+  ) {
+    return res.status(400).json({
+      message: "Las zonas de trabajo no son válidas.",
+    });
+  }
+
+  user.workZones = [
+    ...new Set(workZones.map((zone) => zone.trim())),
+  ];
+}
+
+    // Validar imagen de perfil
+    if (req.body.profileImage !== undefined) {
+      const profileImage = String(req.body.profileImage).trim();
+
+      if (profileImage.length > 2048) {
+        return res.status(400).json({
+          message: "La URL de imagen es demasiado larga.",
+        });
+      }
+
+      user.profileImage = profileImage;
+    }
+
+    // Validar ubicación geográfica
+    if (req.body.location !== undefined) {
+      const { type, coordinates } = req.body.location || {};
+
+      if (
+        type !== "Point" ||
+        !Array.isArray(coordinates) ||
+        coordinates.length !== 2
+      ) {
+        return res.status(400).json({
+          message: "La ubicación geográfica no es válida.",
+        });
+      }
+
+      const [longitude, latitude] = coordinates;
+
+      if (
+        typeof longitude !== "number" ||
+        typeof latitude !== "number" ||
+        !Number.isFinite(longitude) ||
+        !Number.isFinite(latitude) ||
+        longitude < -180 ||
+        longitude > 180 ||
+        latitude < -90 ||
+        latitude > 90
+      ) {
+        return res.status(400).json({
+          message: "Las coordenadas geográficas no son válidas.",
+        });
+      }
+
+      user.location = {
+        type: "Point",
+        coordinates: [longitude, latitude],
+      };
+    }
+
+    await user.save();
+
+    return res.status(200).json({
+      message: "Perfil actualizado correctamente",
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        phone: user.phone,
+        description: user.description,
+        address: user.address,
+        profileImage: user.profileImage,
+        location: user.location,
+        workZones: user.workZones,
+      },
+    });
+  } catch (error) {
+    console.error("Error al actualizar el perfil:", error);
+
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        message: "Los datos del perfil no son válidos.",
+      });
+    }
+
+    return res.status(500).json({
+      message: "Error al actualizar el perfil",
+    });
+  }
+};
+
+
+
+export const logout = async (req, res) => {
+  try {
+    // Obtener el vencimiento del token actual
+    const expiresAt = new Date(req.tokenExpiresAt * 1000);
+
+    // Registrar el token como revocado
+    await RevokedToken.findOneAndUpdate(
+      { jti: req.tokenJti },
+      { jti: req.tokenJti, expiresAt },
+      { upsert: true, returnDocument: "after" }
+    );
+
+    return res.status(200).json({
+      message: "Sesión cerrada correctamente.",
+    });
+
+  } catch (error) {
+    console.error("Error al cerrar sesión:", error);
+
+    return res.status(500).json({
+      message: "No se pudo cerrar la sesión.",
+    });
+  }
+};
+
+export const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+if (!currentPassword || !newPassword) {
+  return res.status(400).json({
+    message: "Debés ingresar tu contraseña actual y la nueva.",
+  });
+}
+
+const user = await User.findById(req.user.id).select("+password +tokenVersion");
+
+if (!user || !user.isActive) {
+  return res.status(404).json({
+    message: "Usuario no encontrado.",
+  });
+}
+
+// Comprobar contraseña actual
+const isPasswordValid = await bcrypt.compare(
+  currentPassword,
+  user.password
+);
+
+if (!isPasswordValid) {
+  return res.status(400).json({
+    message: "La contraseña actual es incorrecta.",
+  });
+}
+
+// Evitar reutilizar la misma contraseña
+const isSamePassword = await bcrypt.compare(
+  newPassword,
+  user.password
+);
+
+if (isSamePassword) {
+  return res.status(400).json({
+    message: "La nueva contraseña debe ser diferente a la actual.",
+  });
+}
+
+// Validar nueva contraseña
+const passwordRegex =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,}$/;
+
+if (!passwordRegex.test(newPassword)) {
+  return res.status(400).json({
+    message:
+      "La contraseña debe tener al menos 8 caracteres e incluir una mayúscula, una minúscula, un número y un carácter especial.",
+  });
+}
+user.password = await bcrypt.hash(newPassword, 12);
+
+// Invalidar todas las sesiones anteriores
+user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+
+await user.save();
+
+return res.status(200).json({
+  message: "Tu contraseña se cambió correctamente. Volvé a iniciar sesión.",
+});
+
+  } catch (error) {
+    console.error("Error al cambiar la contraseña:", error);
+
+    return res.status(500).json({
+      message: "No se pudo cambiar la contraseña.",
+    });
+  }
+};

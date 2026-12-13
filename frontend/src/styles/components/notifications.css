@@ -1,0 +1,244 @@
+
+.notifications-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.notifications-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: #173b2b;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.notifications-button:hover {
+  background: #edf5ef;
+}
+
+.notifications-badge {
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+  border-radius: 20px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.notifications-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 1000;
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  background: #fff;
+  border: 1px solid #e5ece7;
+  border-radius: 16px;
+  box-shadow: 0 12px 35px rgba(23, 59, 43, 0.15);
+  overflow: hidden;
+  color: #173b2b;
+}
+
+.notifications-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 17px 18px;
+  border-bottom: 1px solid #edf1ee;
+}
+
+.notifications-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.notifications-header button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #64746a;
+  cursor: pointer;
+}
+
+.notifications-header button:hover {
+  background: #f1f5f2;
+}
+
+.mark-all-read {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 12px 18px;
+  border: none;
+  background: #f7faf8;
+  color: #16845b;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mark-all-read:hover {
+  background: #edf5ef;
+}
+
+.notifications-list {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.notification-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px 18px;
+  border-bottom: 1px solid #f0f3f1;
+  transition: background 0.2s ease;
+}
+
+.notification-item:last-child {
+  border-bottom: none;
+}
+
+.notification-item:hover {
+  background: #fafcfb;
+}
+
+.notification-item.unread {
+  background: #f0f8f3;
+}
+
+.notification-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.notification-content p {
+  margin: 0 0 7px;
+  color: #263b30;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.notification-content span {
+  color: #87948b;
+  font-size: 11px;
+}
+
+.notification-read-button {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: #e2f2e8;
+  color: #16845b;
+  cursor: pointer;
+}
+
+.notification-read-button:hover {
+  background: #cce8d7;
+}
+
+.no-notifications {
+  margin: 0;
+  padding: 30px 18px;
+  color: #87948b;
+  font-size: 13px;
+  text-align: center;
+}
+
+.notification-item {
+  cursor: pointer;
+}
+
+.notification-item:hover {
+  background: #edf5ef;
+}
+
+@media (max-width: 480px) {
+  .notifications-dropdown {
+    position: fixed;
+    top: 72px;
+    right: 12px;
+    width: calc(100vw - 24px);
+  }
+}
+
+
+
+.delete-all-notifications {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 8px;
+  background: #fff0f0;
+  color: #d14343;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.delete-all-notifications:hover {
+  background: #ffe0e0;
+}
+
+.notification-delete-button {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #a0aaa3;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.notification-delete-button:hover {
+  background: #fff0f0;
+  color: #d14343;
+}
+
+.notifications-header {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.notification-item {
+  cursor: pointer;
+}
