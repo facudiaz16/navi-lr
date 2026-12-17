@@ -31,9 +31,18 @@ const serviceRequestSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["pending", "accepted", "rejected", "completed"],
+      enum: ["pending", "accepted", "rejected", "completed", "cancelled"],
       default: "pending",
     },
+    archivedByClient: {
+  type: Boolean,
+  default: false,
+},
+
+archivedByProvider: {
+  type: Boolean,
+  default: false,
+},
   },
   {
     timestamps: true,

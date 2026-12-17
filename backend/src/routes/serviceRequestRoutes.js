@@ -7,6 +7,8 @@ import {
   getReceivedServiceRequests,
   updateServiceRequestStatus,
   getProviderCompletedJobs,
+  archiveServiceRequest,
+  getArchivedServiceRequests,
 } from "../controllers/serviceRequestController.js";
 
 import { protect } from "../middlewares/authMiddleware.js";
@@ -51,5 +53,12 @@ router.patch(
   authorizeRoles("provider"),
   updateServiceRequestStatus
 );
+
+
+// Archivar solicitudes
+router.patch("/:id/archive", archiveServiceRequest);
+
+// Ver solicitudes archivadas
+router.get("/archived", getArchivedServiceRequests);
 
 export default router;

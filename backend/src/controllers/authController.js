@@ -6,6 +6,13 @@ import { randomUUID } from "node:crypto";
 import RevokedToken from "../models/RevokedToken.js";
 import { randomBytes, createHash } from "node:crypto";
 import { sendPasswordResetEmail } from "../services/emailService.js";
+import cloudinary from "../config/cloudinary.js";
+import streamifier from "streamifier";
+import Service from "../models/Service.js";
+import ServiceRequest from "../models/ServiceRequest.js";
+import Review from "../models/Review.js";
+import Favorite from "../models/Favorite.js";
+import Notification from "../models/Notification.js";
 
 export const register = async (req, res) => {
   try {
@@ -498,7 +505,91 @@ if (req.body.workZones !== undefined) {
   }
 };
 
+export const uploadProfileImage = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        message: "No se recibió ninguna imagen.",
+      });
+    }
 
+    const user = await User.findById(req.user.id);
+
+    if (!user || !user.isActive) {
+      return res.status(404).json({
+        message: "Usuario no encontrado.",
+      });
+    }
+
+    const result = await new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          folder: "navi-lr/profiles",
+          public_id: `profile_${user._id}`,
+          overwrite: true,
+          resource_type: "image",
+        },
+        (error, result) => {
+          if (error) {
+            reject(error);
+          } else {
+            resolve(result);
+          }
+        }
+      );
+
+      streamifier.createReadStream(req.file.buffer).pipe(uploadStream);
+    });
+
+    user.profileImage = result.secure_url;
+
+    await user.save();
+
+    return res.status(200).json({
+      message: "Foto de perfil actualizada correctamente.",
+      profileImage: user.profileImage,
+    });
+  } catch (error) {
+    console.error("Error al subir la foto de perfil:", error);
+
+    return res.status(500).json({
+      message: "Error al subir la foto de perfil.",
+    });
+  }
+};
+
+export const deleteProfileImage = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+
+    if (!user || !user.isActive) {
+      return res.status(404).json({
+        message: "Usuario no encontrado.",
+      });
+    }
+
+    if (user.profileImage) {
+      await cloudinary.uploader.destroy(
+        `navi-lr/profiles/profile_${user._id}`,
+        { resource_type: "image" }
+      );
+    }
+
+    user.profileImage = "";
+    await user.save();
+
+    return res.status(200).json({
+      message: "Foto de perfil eliminada correctamente.",
+      profileImage: "",
+    });
+  } catch (error) {
+    console.error("Error al eliminar la foto de perfil:", error);
+
+    return res.status(500).json({
+      message: "Error al eliminar la foto de perfil.",
+    });
+  }
+};
 
 export const logout = async (req, res) => {
   try {
@@ -594,5 +685,192 @@ return res.status(200).json({
     return res.status(500).json({
       message: "No se pudo cambiar la contraseña.",
     });
+  }
+};
+
+
+
+export const deleteOwnAccount = async (req, res) => {
+  let session;
+
+  let profileImageExists = false;
+  let userId = req.user.id;
+
+  try {
+    session = await User.startSession();
+    const { password } = req.body;
+
+    if (!password) {
+      return res.status(400).json({
+        message: "Debés ingresar tu contraseña para confirmar la baja.",
+      });
+    }
+
+    await session.withTransaction(async () => {
+      const user = await User.findById(userId)
+        .select("+password +tokenVersion")
+        .session(session);
+
+      if (!user) {
+        throw new Error("USER_NOT_FOUND");
+      }
+
+      if (user.role === "admin") {
+        throw new Error("ADMIN_ACCOUNT");
+      }
+
+      const passwordIsValid = await bcrypt.compare(
+        password,
+        user.password
+      );
+
+      if (!passwordIsValid) {
+        throw new Error("INVALID_PASSWORD");
+      }
+
+      profileImageExists = Boolean(user.profileImage);
+
+      // Buscar solicitudes pendientes y aceptadas.
+      const requests = await ServiceRequest.find({
+        $or: [
+          { client: user._id },
+          { provider: user._id },
+        ],
+        status: { $in: ["pending", "accepted"] },
+      }).session(session);
+
+      // Cancelar solicitudes y notificar a la otra parte.
+      for (const request of requests) {
+        const isProvider = user.role === "provider";
+
+        const recipient = isProvider
+          ? request.client
+          : request.provider;
+
+        request.status = "cancelled";
+        await request.save({ session });
+
+        await Notification.create(
+          [
+            {
+              recipient,
+              type: "request_cancelled",
+              message: isProvider
+                ? "El profesional cerró su cuenta y tu solicitud fue cancelada."
+                : "El cliente cerró su cuenta y la solicitud fue cancelada.",
+              serviceRequest: request._id,
+            },
+          ],
+          { session }
+        );
+      }
+
+      // Desactivar servicios del proveedor.
+      if (user.role === "provider") {
+        const services = await Service.find({
+          provider: user._id,
+        })
+          .select("_id")
+          .session(session);
+
+        const serviceIds = services.map((service) => service._id);
+
+        await Service.updateMany(
+          { provider: user._id },
+          { $set: { isActive: false } },
+          { session }
+        );
+
+        // Eliminar favoritos de esos servicios.
+        await Favorite.deleteMany(
+          { service: { $in: serviceIds } },
+          { session }
+        );
+      }
+
+      // Eliminar favoritos propios.
+      await Favorite.deleteMany(
+        { user: user._id },
+        { session }
+      );
+
+      // Eliminar notificaciones recibidas por la cuenta.
+      await Notification.deleteMany(
+        { recipient: user._id },
+        { session }
+      );
+
+      // Anonimizar datos personales e invalidar sesiones.
+      user.name = "Cuenta eliminada";
+      user.email = `deleted-${user._id}-${randomUUID()}@deleted.invalid`;
+      user.password = await bcrypt.hash(
+        randomBytes(32).toString("hex"),
+        10
+      );
+
+      user.phone = "";
+      user.profileImage = "";
+      user.description = "";
+      user.address = "";
+      user.workZones = [];
+
+     user.location = undefined;
+
+      user.isActive = false;
+      user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+
+      user.resetPasswordTokenHash = undefined;
+      user.resetPasswordExpires = undefined;
+
+      await user.save({ session });
+    });
+
+    // Eliminar foto de Cloudinary después de confirmar la transacción.
+    if (profileImageExists) {
+      try {
+        await cloudinary.uploader.destroy(
+          `navi-lr/profiles/profile_${userId}`
+        );
+      } catch (cloudinaryError) {
+        console.error(
+          "No se pudo eliminar la foto de Cloudinary:",
+          cloudinaryError
+        );
+      }
+    }
+
+    return res.status(200).json({
+      message: "Tu cuenta fue dada de baja correctamente.",
+    });
+
+  } catch (error) {
+    console.error("Error al dar de baja la cuenta:", error);
+
+    if (error.message === "USER_NOT_FOUND") {
+      return res.status(404).json({
+        message: "Usuario no encontrado.",
+      });
+    }
+
+    if (error.message === "ADMIN_ACCOUNT") {
+      return res.status(403).json({
+        message: "No podés dar de baja una cuenta de administrador.",
+      });
+    }
+
+    if (error.message === "INVALID_PASSWORD") {
+      return res.status(400).json({
+        message: "La contraseña ingresada es incorrecta.",
+      });
+    }
+
+    return res.status(500).json({
+      message: "No se pudo procesar la baja de tu cuenta.",
+    });
+
+  } finally {
+    if (session) {
+  await session.endSession();
+}
   }
 };

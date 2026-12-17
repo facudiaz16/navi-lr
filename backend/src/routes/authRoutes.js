@@ -5,16 +5,20 @@ import {
   register,
   login,
   updateProfile,
+  uploadProfileImage,
+  deleteProfileImage,
   logout,
   forgotPassword,
   resetPassword,
   changePassword,
+  deleteOwnAccount,
 } from "../controllers/authController.js";
 
 import { protect } from "../middlewares/authMiddleware.js";
 import { authorizeRoles } from "../middlewares/authorizeRoles.js";
 import User from "../models/user.js";
 import { loginLimiter, forgotPasswordLimiter, } from "../middlewares/loginLimiter.js";
+import upload from "../middlewares/uploadMiddleware.js";
 
 const router = express.Router();
 
@@ -30,7 +34,27 @@ router.post("/logout", protect, logout);
 
 router.put("/profile", protect, updateProfile);
 
+router.post(
+  "/profile/image",
+  protect,
+  upload.single("profileImage"),
+  uploadProfileImage
+);
+
+router.delete(
+  "/profile/image",
+  protect,
+  deleteProfileImage
+);
+
 router.put("/change-password", protect, changePassword);
+
+router.delete(
+  "/account",
+  protect,
+  authorizeRoles("client", "provider"),
+  deleteOwnAccount
+);
 
 router.get("/me", protect, async (req, res) => {
   try {

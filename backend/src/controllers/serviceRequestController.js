@@ -104,6 +104,7 @@ export const getMyServiceRequests = async (req, res) => {
   try {
     const requests = await ServiceRequest.find({
       client: req.user.id,
+      archivedByClient: { $ne: true },
     })
       .populate("service", "title category price priceType")
       .populate("provider", "name profileImage phone")
@@ -144,9 +145,10 @@ export const getReceivedServiceRequests = async (req, res) => {
   try {
     const requests = await ServiceRequest.find({
       provider: req.user.id,
+      archivedByProvider: { $ne: true },
     })
       .populate("service", "title category price priceType")
-      .populate("client", "name email phone profileImage")
+      .populate("client", "name  phone profileImage")
       .sort({ createdAt: -1 });
 
     return res.status(200).json(requests);
@@ -295,6 +297,99 @@ export const getProviderCompletedJobs = async (req, res) => {
 
     return res.status(500).json({
       message: "Error interno del servidor",
+    });
+  }
+};
+
+
+// ARCHIVAR SOLICITUD
+export const archiveServiceRequest = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const request = await ServiceRequest.findById(id);
+
+    if (!request) {
+      return res.status(404).json({
+        message: "Solicitud no encontrada",
+      });
+    }
+
+    const isClient = request.client.toString() === req.user.id;
+    const isProvider = request.provider.toString() === req.user.id;
+
+    if (!isClient && !isProvider) {
+      return res.status(403).json({
+        message: "No tenés permiso para archivar esta solicitud",
+      });
+    }
+
+    if (!["rejected", "completed"].includes(request.status)) {
+      return res.status(400).json({
+        message: "Solo podés archivar solicitudes rechazadas o completadas",
+      });
+    }
+
+    if (isClient) {
+      request.archivedByClient = true;
+    }
+
+    if (isProvider) {
+      request.archivedByProvider = true;
+    }
+
+    await request.save();
+
+    return res.status(200).json({
+      message: "Solicitud archivada correctamente",
+      request,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Error al archivar la solicitud",
+      error: error.message,
+    });
+  }
+};
+
+// OBTENER SOLICITUDES ARCHIVADAS
+export const getArchivedServiceRequests = async (req, res) => {
+  try {
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = 5;
+    const skip = (page - 1) * limit;
+
+    const filter =
+      req.user.role === "client"
+        ? {
+            client: req.user.id,
+            archivedByClient: true,
+          }
+        : {
+            provider: req.user.id,
+            archivedByProvider: true,
+          };
+
+    const totalRequests = await ServiceRequest.countDocuments(filter);
+
+    const requests = await ServiceRequest.find(filter)
+      .populate("service", "title category price priceType")
+      .populate("client", "name profileImage")
+      .populate("provider", "name profileImage phone")
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit);
+
+    return res.status(200).json({
+      requests,
+      currentPage: page,
+      totalPages: Math.ceil(totalRequests / limit),
+      totalRequests,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Error al obtener las solicitudes archivadas",
+      error: error.message,
     });
   }
 };

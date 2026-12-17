@@ -437,7 +437,7 @@ export const getServiceById = async (req, res) => {
     const service = await Service.findOne({
       _id: req.params.id,
       isActive: true,
-    }).populate("provider", "name email phone");
+    }).populate("provider", "name  phone");
 
     if (!service) {
       return res.status(404).json({

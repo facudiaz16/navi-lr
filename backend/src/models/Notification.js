@@ -17,6 +17,7 @@ const notificationSchema = new mongoose.Schema(
         "request_accepted",
         "request_rejected",
         "request_completed",
+        "request_cancelled"
       ],
       required: true,
     },
