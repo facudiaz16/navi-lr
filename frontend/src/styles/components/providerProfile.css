@@ -1,0 +1,72 @@
+/* PERFIL PUBLICO DEL PROVEEDOR */
+
+.provider-card {
+  max-width: 950px;
+  margin: 0 auto 35px;
+  padding: 45px 35px;
+  border: 1px solid #e4eee7;
+  border-radius: 20px;
+  box-shadow: 0 8px 28px rgba(22, 72, 43, 0.06);
+  transition: box-shadow 0.25s ease;
+}
+
+.provider-card:hover {
+  box-shadow: 0 12px 32px rgba(22, 72, 43, 0.09);
+}
+
+.provider-avatar,
+.provider-avatar-placeholder {
+  width: 125px;
+  height: 125px;
+  border: 4px solid #edf7f1;
+  box-shadow: 0 4px 14px rgba(22, 72, 43, 0.10);
+}
+
+.provider-card h1 {
+  margin-bottom: 14px;
+  color: #24583c;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.provider-card > p {
+  max-width: 620px;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+@media (max-width: 600px) {
+  .provider-card {
+    padding: 30px 18px;
+    border-radius: 16px;
+  }
+
+  .provider-avatar,
+  .provider-avatar-placeholder {
+    width: 105px;
+    height: 105px;
+  }
+
+  .provider-card h1 {
+    font-size: 23px;
+  }
+}
+
+/* BOTÓN VOLVER */
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 22px;
+  color: #16845b;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.back-link:hover {
+  color: #116b49;
+  transform: translateX(-3px);
+}

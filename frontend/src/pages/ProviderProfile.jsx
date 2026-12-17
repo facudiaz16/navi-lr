@@ -4,6 +4,8 @@ import { useParams, Link } from "react-router-dom";
 import { Star, Send, Reply } from "lucide-react";
 import "../styles/components/providerStats.css";
 import "../styles/components/providerWorkZones.css";
+import "../styles/components/providerReviews.css";
+import "../styles/components/providerProfile.css";
 
 import {
   getProviderProfile,

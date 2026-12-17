@@ -1,0 +1,114 @@
+.archived-requests {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e5ebe7;
+}
+
+.archived-requests h3 {
+  margin-bottom: 16px;
+  color: #116b49;
+  font-size: 18px;
+}
+
+.archived-request-card {
+  padding: 16px;
+  margin-bottom: 12px;
+  background: #f7faf8;
+  border: 1px solid #e5ebe7;
+  border-radius: 12px;
+}
+
+.archived-request-card h4 {
+  margin: 0 0 10px;
+  color: #263b31;
+  font-size: 16px;
+}
+
+.archived-request-card p {
+  margin: 6px 0;
+  color: #64746b;
+  font-size: 14px;
+}
+
+.archive-request-button {
+  margin-top: 14px;
+  padding: 9px 16px;
+  border: 1px solid #d8e4dc;
+  border-radius: 8px;
+  background: #fff;
+  color: #52675b;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.archive-request-button:hover {
+  background: #f0f6f2;
+  border-color: #b8cfc0;
+}
+
+.archive-request-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.profile-card-heading button,
+.provider-section-header button {
+  margin-top: 10px;
+  padding: 9px 15px;
+  border: 1px solid #cfe1d5;
+  border-radius: 8px;
+  background: #f7faf8;
+  color: #16845b;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.profile-card-heading button:hover,
+.provider-section-header button:hover {
+  background: #eaf4ee;
+  border-color: #a9cbb5;
+}
+
+.profile-card-heading button:disabled,
+.provider-section-header button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.archived-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+  padding: 12px 0;
+}
+
+.archived-pagination button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  background-color: #16845b;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.archived-pagination button:hover:not(:disabled) {
+  background-color: #116b49;
+}
+
+.archived-pagination button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.archived-pagination span {
+  color: #555;
+  font-size: 14px;
+}

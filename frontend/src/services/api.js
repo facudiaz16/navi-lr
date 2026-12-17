@@ -244,6 +244,64 @@ export async function updateProfile(profileData, token) {
   return data;
 }
 
+export async function uploadProfileImage(image, token) {
+  const formData = new FormData();
+
+  formData.append("profileImage", image);
+
+  const response = await fetch(`${API_URL}/auth/profile/image`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "No se pudo subir la foto de perfil");
+  }
+
+  return data;
+}
+
+export async function deleteProfileImage(token) {
+  const response = await fetch(`${API_URL}/auth/profile/image`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "No se pudo eliminar la foto de perfil");
+  }
+
+  return data;
+}
+
+export async function deleteOwnAccount(password, token) {
+  const response = await fetch(`${API_URL}/auth/account`, {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ password }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "No se pudo dar de baja la cuenta");
+  }
+
+  return data;
+}
+
 export async function changePassword(passwordData, token) {
   const response = await fetch(`${API_URL}/auth/change-password`, {
     method: "PUT",
@@ -829,6 +887,50 @@ export const activateAdminService = async (serviceId, token) => {
 
   if (!response.ok) {
     throw new Error(data.message || "No se pudo reactivar el servicio");
+  }
+
+  return data;
+};
+
+
+export const getArchivedServiceRequests = async (token, page = 1) => {
+  const response = await fetch(
+    `${API_URL}/requests/archived?page=${page}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Error al obtener solicitudes archivadas"
+    );
+  }
+
+  return data;
+};
+
+export const archiveServiceRequest = async (requestId, token) => {
+  const response = await fetch(
+    `${API_URL}/requests/${requestId}/archive`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Error al archivar la solicitud"
+    );
   }
 
   return data;

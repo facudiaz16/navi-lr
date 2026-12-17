@@ -27,11 +27,14 @@ import {
   reactivateService,
   getReceivedServiceRequests,
   updateServiceRequestStatus,
+  getArchivedServiceRequests,
+  archiveServiceRequest,
 } from "../services/api";
 
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
 import "../styles/components/request-highlight.css";
+import "../styles/components/archived-requests.css";
 
 const categoryLabels = {
   plomeria: "Plomería",
@@ -54,6 +57,12 @@ function ProviderDashboard() {
   const [requestsLoading, setRequestsLoading] = useState(true);
   const [requestsError, setRequestsError] = useState("");
   const [requestActionLoading, setRequestActionLoading] = useState("");
+  const [archivedRequests, setArchivedRequests] = useState([]);
+const [showArchived, setShowArchived] = useState(false);
+const [loadingArchived, setLoadingArchived] = useState(false);
+const [archivedPage, setArchivedPage] = useState(1);
+const [archivedTotalPages, setArchivedTotalPages] = useState(1);
+const [archivedTotalRequests, setArchivedTotalRequests] = useState(0);
 
   const [searchParams] = useSearchParams();
 const highlightedRequestId = searchParams.get("solicitud");
@@ -230,6 +239,45 @@ useEffect(() => {
       : price;
   };
 
+  const loadArchivedRequests = async (page = 1) => {
+  try {
+    const data = await getArchivedServiceRequests(token, page);
+
+    setArchivedRequests(data.requests);
+    setArchivedPage(data.currentPage);
+    setArchivedTotalPages(Math.max(1, data.totalPages));
+    setArchivedTotalRequests(data.totalRequests);
+  } catch (error) {
+    console.error("Error al cargar solicitudes archivadas:", error);
+  }
+};
+
+const handleShowArchived = async () => {
+  if (showArchived) {
+    setShowArchived(false);
+    return;
+  }
+
+  setShowArchived(true);
+  await loadArchivedRequests(1);
+};
+
+const handleArchiveRequest = async (requestId) => {
+  try {
+    await archiveServiceRequest(requestId, token);
+
+    setRequests((prev) =>
+      prev.filter((request) => request._id !== requestId)
+    );
+
+    if (showArchived) {
+      await loadArchivedRequests();
+    }
+  } catch (error) {
+    console.error("Error al archivar solicitud:", error);
+  }
+};
+
   return (
     <>
       <Navbar />
@@ -304,6 +352,17 @@ useEffect(() => {
   <div className="provider-section-header">
     <div>
       <h2>Solicitudes recibidas</h2>
+      <button
+  type="button"
+  onClick={handleShowArchived}
+  disabled={loadingArchived}
+>
+  {loadingArchived
+    ? "Cargando..."
+    : showArchived
+      ? "Ocultar archivadas"
+      : "Ver solicitudes archivadas"}
+</button>
       <p>Gestioná los pedidos de tus clientes.</p>
     </div>
 
@@ -359,6 +418,7 @@ useEffect(() => {
               {request.status === "accepted" && "Aceptada"}
               {request.status === "rejected" && "Rechazada"}
               {request.status === "completed" && "Completada"}
+              {request.status === "cancelled" && "Cancelada"}
             </span>
           </div>
 
@@ -430,8 +490,70 @@ useEffect(() => {
           {requestActionLoading === request._id && (
             <p className="request-processing">Actualizando solicitud...</p>
           )}
+          {["rejected", "completed"].includes(request.status) && (
+  <button
+    type="button"
+    className="archive-request-button"
+    onClick={() => handleArchiveRequest(request._id)}
+  >
+    Archivar solicitud
+  </button>
+)}
         </article>
       ))}
+        </div>
+  )}
+
+  {showArchived && (
+    <div className="archived-requests">
+      <h3>Solicitudes archivadas</h3>
+
+      {archivedRequests.length === 0 ? (
+        <p>No tenés solicitudes archivadas.</p>
+      ) : (
+        archivedRequests.map((request) => (
+          <article key={request._id} className="archived-request-card">
+            <h4>{request.service?.title || "Servicio no disponible"}</h4>
+
+            <p>
+              Estado: {request.status === "rejected" ? "Rechazada" : "Completada"}
+            </p>
+
+            <p>
+              Cliente: {request.client?.name || "No disponible"}
+            </p>
+
+            <p>
+              Fecha: {new Date(request.createdAt).toLocaleDateString("es-AR")}
+            </p>
+          </article>
+        ))
+      )}
+      {archivedTotalPages > 1 && (
+  <div className="archived-pagination">
+    <button
+      type="button"
+      onClick={() => loadArchivedRequests(archivedPage - 1)}
+      disabled={archivedPage === 1 || loadingArchived}
+    >
+      Anterior
+    </button>
+
+    <span>
+      Página {archivedPage} de {archivedTotalPages}
+    </span>
+
+    <button
+      type="button"
+      onClick={() => loadArchivedRequests(archivedPage + 1)}
+      disabled={
+        archivedPage === archivedTotalPages || loadingArchived
+      }
+    >
+      Siguiente
+    </button>
+  </div>
+)}
     </div>
   )}
 </section>

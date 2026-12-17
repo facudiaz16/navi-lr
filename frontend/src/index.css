@@ -742,23 +742,33 @@ a {
   box-shadow: 0 5px 20px #164b3008;
 }
 
-.provider-avatar,
-.provider-avatar-placeholder {
-  width: 110px;
-  height: 110px;
+/* FOTO DE PERFIL */
+
+.provider-avatar {
+  display: block;
+  width: 125px;
+  height: 125px;
   margin: 0 auto 20px;
   border-radius: 50%;
   object-fit: cover;
+  object-position: center;
+  border: 4px solid #edf7f1;
+  box-shadow: 0 4px 14px rgba(22, 72, 43, 0.10);
 }
 
 .provider-avatar-placeholder {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--primary-light);
-  color: var(--primary);
+  width: 125px;
+  height: 125px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  background: #edf7f1;
+  color: #16845b;
   font-size: 40px;
-  font-weight: bold;
+  font-weight: 700;
+  border: 4px solid #edf7f1;
 }
 
 .provider-card h1 {

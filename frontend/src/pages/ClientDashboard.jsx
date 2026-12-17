@@ -14,15 +14,21 @@ import {
   ClipboardList,
   MessageCircle,
 } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { updateProfile, getMyServiceRequests, createReview, } from "../services/api";
-import LocationPicker from "../components/maps/LocationPicker";
+import { updateProfile,
+  getMyServiceRequests,
+  getArchivedServiceRequests,
+  archiveServiceRequest,
+  createReview,
+  deleteOwnAccount,
+} from "../services/api";import LocationPicker from "../components/maps/LocationPicker";
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
 import "../styles/components/request-highlight.css";
 import ChangePassword from "../components/auth/ChangePassword";
 import "../styles/components/clientDashboard.css";
+import "../styles/components/archived-requests.css";
 
 const DEFAULT_LOCATION = {
   type: "Point",
@@ -30,7 +36,8 @@ const DEFAULT_LOCATION = {
 };
 
 function ClientDashboard() {
-  const { user, token, updateUser } = useAuth();
+  const { user, token, updateUser, logout } = useAuth();
+  const navigate = useNavigate();
 
   const [form, setForm] = useState({
     name: "",
@@ -52,6 +59,18 @@ const [reviewRating, setReviewRating] = useState(5);
 const [reviewComment, setReviewComment] = useState("");
 const [reviewLoading, setReviewLoading] = useState(false);
 const [searchParams] = useSearchParams();
+const [archivedRequests, setArchivedRequests] = useState([]);
+const [showArchived, setShowArchived] = useState(false);
+const [loadingArchived, setLoadingArchived] = useState(false);
+const [archivedPage, setArchivedPage] = useState(1);
+const [archivedTotalPages, setArchivedTotalPages] = useState(1);
+const [archivedTotalRequests, setArchivedTotalRequests] = useState(0);
+
+const [showDeleteAccount, setShowDeleteAccount] = useState(false);
+const [deletePassword, setDeletePassword] = useState("");
+const [deleteLoading, setDeleteLoading] = useState(false);
+const [deleteError, setDeleteError] = useState("");
+
 const highlightedRequestId = searchParams.get("solicitud");
 
   useEffect(() => {
@@ -225,6 +244,79 @@ const handleCreateReview = async (e) => {
   }
 };
 
+const loadArchivedRequests = async (page = 1) => {
+  try {
+    const data = await getArchivedServiceRequests(token, page);
+
+    setArchivedRequests(data.requests);
+    setArchivedPage(data.currentPage);
+    setArchivedTotalPages(data.totalPages);
+    setArchivedTotalRequests(data.totalRequests);
+  } catch (error) {
+    console.error("Error al cargar solicitudes archivadas:", error);
+  }
+};
+
+const handleShowArchived = async () => {
+  if (showArchived) {
+    setShowArchived(false);
+    return;
+  }
+
+  setLoadingArchived(true);
+
+  await loadArchivedRequests(1);
+
+  setLoadingArchived(false);
+  setShowArchived(true);
+};
+
+const handleArchiveRequest = async (requestId) => {
+  try {
+    await archiveServiceRequest(requestId, token);
+
+    setRequests((prev) =>
+      prev.filter((request) => request._id !== requestId)
+    );
+
+    if (showArchived) {
+      await loadArchivedRequests();
+    }
+  } catch (error) {
+    console.error("Error al archivar solicitud:", error);
+  }
+};
+
+const handleDeleteAccount = async (event) => {
+  event.preventDefault();
+
+  if (!deletePassword) {
+    setDeleteError("Ingresá tu contraseña para continuar.");
+    return;
+  }
+
+  const confirmed = window.confirm(
+    "¿Estás seguro de que querés dar de baja tu cuenta? Esta acción es irreversible."
+  );
+
+  if (!confirmed) return;
+
+  setDeleteLoading(true);
+  setDeleteError("");
+
+  try {
+    await deleteOwnAccount(deletePassword, token);
+
+    logout();
+    navigate("/", { replace: true });
+  } catch (error) {
+    setDeleteError(
+      error.message || "No se pudo dar de baja la cuenta."
+    );
+  } finally {
+    setDeleteLoading(false);
+  }
+};
 
   return (
     <>
@@ -384,10 +476,86 @@ const handleCreateReview = async (e) => {
             </form>
           </section>
           <ChangePassword />
+          <section className="profile-section">
+  <div className="profile-section-heading">
+    <AlertCircle size={20} />
+    <div>
+      <h3>Dar de baja mi cuenta</h3>
+      <p>
+        Esta acción es permanente. Tus solicitudes pendientes o aceptadas
+        serán canceladas. Tu historial de solicitudes y reseñas se conservará
+        de forma anonimizada.
+      </p>
+    </div>
+  </div>
+
+  {!showDeleteAccount ? (
+    <button
+      type="button"
+      className="delete-account-button"
+      onClick={() => setShowDeleteAccount(true)}
+    >
+      Dar de baja mi cuenta
+    </button >
+  ) : (
+    <div>
+      <p>Para confirmar la baja, ingresá tu contraseña actual.</p>
+
+      <input
+      className="delete-account-input"
+        type="password"
+        value={deletePassword}
+        onChange={(event) => setDeletePassword(event.target.value)}
+        placeholder="Tu contraseña"
+        autoComplete="current-password"
+      />
+
+      {deleteError && (
+        <div className="profile-feedback profile-feedback-error">
+          <AlertCircle size={19} />
+          <span>{deleteError}</span>
+        </div>
+      )}
+
+      <button
+      className="delete-account-button"
+        type="button"
+        onClick={handleDeleteAccount}
+        disabled={deleteLoading}
+      >
+        {deleteLoading ? "Procesando baja..." : "Confirmar baja definitiva"}
+      </button>
+
+      <button
+      className="delete-account-cancel"
+        type="button"
+        onClick={() => {
+          setShowDeleteAccount(false);
+          setDeletePassword("");
+          setDeleteError("");
+        }}
+        disabled={deleteLoading}
+      >
+        Cancelar
+      </button>
+    </div>
+  )}
+</section>
           <section className="profile-card client-requests-section">
   <div className="profile-card-heading">
     <div>
       <h2>Mis solicitudes</h2>
+      <button
+  type="button"
+  onClick={handleShowArchived}
+  disabled={loadingArchived}
+>
+  {loadingArchived
+    ? "Cargando..."
+    : showArchived
+      ? "Ocultar archivadas"
+      : "Ver solicitudes archivadas"}
+</button>
       <p>Consultá el estado de los servicios que solicitaste.</p>
     </div>
 
@@ -443,6 +611,7 @@ const handleCreateReview = async (e) => {
               {request.status === "accepted" && "Aceptada"}
               {request.status === "rejected" && "Rechazada"}
               {request.status === "completed" && "Completada"}
+              {request.status === "cancelled" && "Cancelada"}
             </span>
           </div>
 
@@ -520,9 +689,45 @@ const handleCreateReview = async (e) => {
               )}
             </div>
           )}
-
+          {["rejected", "completed"].includes(request.status) && (
+  <button
+    type="button"
+    className="archive-request-button"
+    onClick={() => handleArchiveRequest(request._id)}
+  >
+    Archivar solicitud
+  </button>
+)}
         </article>
       ))}
+       </div>
+  )}
+
+  {showArchived && (
+    <div className="archived-requests">
+      <h3>Solicitudes archivadas</h3>
+
+      {archivedRequests.length === 0 ? (
+        <p>No tenés solicitudes archivadas.</p>
+      ) : (
+        archivedRequests.map((request) => (
+          <article key={request._id} className="archived-request-card">
+            <h4>{request.service?.title || "Servicio no disponible"}</h4>
+
+            <p>
+              Estado: {request.status === "rejected" ? "Rechazada" : "Completada"}
+            </p>
+
+            <p>
+              Proveedor: {request.provider?.name || "No disponible"}
+            </p>
+
+            <p>
+              Fecha: {new Date(request.createdAt).toLocaleDateString("es-AR")}
+            </p>
+          </article>
+        ))
+      )}
     </div>
   )}
 </section>

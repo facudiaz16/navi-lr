@@ -1,0 +1,43 @@
+/* MEJORAS VISUALES - RESEÑAS */
+
+.reviews-summary {
+  box-shadow: 0 4px 14px rgba(22, 72, 43, 0.05);
+}
+
+.review-form {
+  box-shadow: 0 5px 18px rgba(22, 72, 43, 0.04);
+  transition: box-shadow 0.2s ease;
+}
+
+.review-form:focus-within {
+  box-shadow: 0 6px 20px rgba(22, 72, 43, 0.08);
+}
+
+.review-form textarea {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.review-form textarea:focus {
+  border-color: #16845b;
+  box-shadow: 0 0 0 3px rgba(22, 132, 91, 0.10);
+}
+
+.review-card {
+  box-shadow: 0 3px 12px rgba(22, 72, 43, 0.035);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.review-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 18px rgba(22, 72, 43, 0.07);
+}
+
+.provider-response {
+  background: #f2f8f4;
+  border-left-color: #16845b;
+}
+
+.provider-response-form textarea:focus {
+  border-color: #16845b;
+  box-shadow: 0 0 0 3px rgba(22, 132, 91, 0.10);
+}
